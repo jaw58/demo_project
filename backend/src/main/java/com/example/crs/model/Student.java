@@ -5,6 +5,7 @@ public class Student {
     private String password;
     private String name;
     private String email;
+    private String role = "student";
 
     // Jackson needs the no-arg constructor and getters/setters to map the JSON body
     public Student() {}
@@ -20,4 +21,7 @@ public class Student {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
 }

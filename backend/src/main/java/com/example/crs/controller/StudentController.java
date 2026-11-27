@@ -1,5 +1,6 @@
 package com.example.crs.controller;
 import com.example.crs.model.Student; // import Student
+import com.example.crs.model.StudentLoginRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,35 +28,63 @@ public class StudentController {
         studentDatabase.put("1001", defaultStudent);
     }
 
-    // Task 3: Login validated against the in-memory map
+    // ============================================================
+    // QUIZ 2 (1.2): Login endpoint with role support
+    // POST /api/login
+    // Request body (StudentLoginRequest): { userId, password, role }
+    // role is "STUDENT" or "FACULTY"
+    // Success -> 200 with status, userId, role (and name for students)
+    // Failure -> 401 with status and message
+    // ============================================================
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody Map<String, String> loginRequest) {
-        String studentId = loginRequest.get("studentId");
-        String password = loginRequest.get("password");
+    public ResponseEntity<?> login(@RequestBody StudentLoginRequest loginRequest) {
 
-        // 1. input must not be empty -> 400
-        if (studentId == null || studentId.trim().isEmpty() ||
-            password == null || password.trim().isEmpty()) {
-            Map<String, String> error = new HashMap<>();
-            error.put("message", "Student ID and Password cannot be empty.");
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        // Read the values sent by the frontend login form
+        String password = loginRequest.getPassword();
+        String userId = loginRequest.getUserId();
+        String role = loginRequest.getRole(); // "STUDENT" or "FACULTY"
+
+        // One response map, used for both success and error replies
+        Map<String, Object> response = new HashMap<>();
+
+        // ---------- 1. Faculty login ----------
+        // Faculty is a hardcoded test account for Quiz 2 (no database)
+        // ID: faculty1, Password: 123, Role: FACULTY
+        if ("FACULTY".equals(role)) {
+            if ("faculty1".equals(userId) && "123".equals(password)) {
+                // Correct faculty credentials -> 200 OK
+                response.put("status", "success");
+                response.put("userId", userId);
+                response.put("role", "FACULTY");
+                return ResponseEntity.ok(response);
+            } else {
+                // Wrong faculty ID or password -> 401 Unauthorized
+                response.put("status", "error");
+                response.put("message", "Invalid Faculty credentials.");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
         }
 
-        // 2. look up the student
-        Student student = studentDatabase.get(studentId);
+        // ---------- 2. Student login ----------
+        // Existing student logic, modified to use userId from StudentLoginRequest
+        // Look up the student in the in-memory database
+        // (the null check stops ConcurrentHashMap from crashing on get(null))
+        Student student = (userId != null) ? studentDatabase.get(userId) : null;
 
-        // 3. validate -> 200 with real id and name
+        // Student found and password matches -> 200 OK
         if (student != null && student.getPassword().equals(password)) {
-            Map<String, Object> response = new HashMap<>();
-            response.put("id", student.getStudentId());
+            response.put("status", "success");
+            response.put("userId", userId);
             response.put("name", student.getName());
+            response.put("role", "STUDENT");
             return ResponseEntity.ok(response);
         }
 
-        // 4. invalid -> 401
-        Map<String, String> error = new HashMap<>();
-        error.put("message", "Invalid Student ID or Password");
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        // ---------- 3. Invalid student login ----------
+        // Student not found or wrong password -> 401 Unauthorized
+        response.put("status", "error");
+        response.put("message", "Invalid Student ID or Password");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     // Task 2: Registration endpoint

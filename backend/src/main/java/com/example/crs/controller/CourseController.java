@@ -62,13 +62,11 @@ public class CourseController {
     }
 
     @PostMapping("/courses")
-    public ResponseEntity<Course> createCourse(@RequestBody Course course) {
-        try {
-            Course _course = courseRepository.save(new Course(course.getCode(), course.getTitle()));
-            return new ResponseEntity<>(_course, HttpStatus.CREATED);
-        } catch (Exception e) {
-            return new ResponseEntity<>((Course) null, HttpStatus.INTERNAL_SERVER_ERROR);
-        }
+    public ResponseEntity<Course> addCourse(@RequestBody Course newCourse) {
+        // QUIZ 2: using the JPA repository (H2 database)
+        newCourse = courseRepository.save(new Course(newCourse.getCode(), newCourse.getTitle()));
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(newCourse);
     }
 
     @PutMapping("/courses/{id}")

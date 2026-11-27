@@ -6,13 +6,21 @@
       <h4>Login</h4>
       <form @submit.prevent="login">
         <div>
-          <label for="studentId">Student ID: </label>
-          <input type="text" id="studentId" v-model="studentLoginRequest.studentId"/>
+          <label for="studentId">User ID: </label>
+          <input type="text" id="studentId" v-model="studentLoginRequest.userId"/>
         </div>
         <div>
           <label for="password">Password: </label>
           <input type="password" id="password" v-model="studentLoginRequest.password"/>
         </div>
+        <div style="margin: 10px 0;">
+    <label style="margin-right: 15px;">
+        <input type="radio" name="role" value="STUDENT" v-model="studentLoginRequest.role" /> Student
+    </label>
+    <label>
+        <input type="radio" name="role" value="FACULTY" v-model="studentLoginRequest.role" /> Faculty
+    </label>
+</div>
         
         <!-- Button group to place buttons side-by-side -->
         <div class="button-group">
@@ -91,8 +99,9 @@ export default {
   data() {
     return {
       studentLoginRequest: {
-        studentId: "",
-        password: ""
+        userId: "",
+        password: "",
+        role: "STUDENT"
       },
       message: "",
       
@@ -113,17 +122,32 @@ export default {
       }
     };
   },
+
   methods: {
-    login() {
+  login() {
       LoginService.login(this.studentLoginRequest)
         .then(response => {
-          var student = response.data;
-          console.log(student);
-          localStorage.setItem("sid", student.id);
-          this.$router.push('/helloworld');
+          console.log("1. Raw response:", response);
+          const resData = response.data || {};
+
+          if (!resData || (typeof resData === 'object' && Object.keys(resData).length === 0)) {
+            this.message = "Backend returned 200 OK, but response body is empty!";
+            return;
+          }
+
+          const currentRole = resData.role || this.studentLoginRequest.role;
+          const currentUserId = resData.userId || this.studentLoginRequest.userId;
+          localStorage.setItem('userId', currentUserId);
+          localStorage.setItem('userRole', currentRole);
+          alert("Login success! Role: " + currentRole);
+          if (currentRole === 'FACULTY') {
+            this.$router.push('/faculty');
+          } else {
+            this.$router.push('/helloworld');
+          }
         })
         .catch(e => {
-          this.studentLoginRequest.studentId = "";
+          this.studentLoginRequest.userId = "";
           this.studentLoginRequest.password = "";
           this.message = e.response?.data?.message || "Login failed, check internet or credential";
           console.error(e);
