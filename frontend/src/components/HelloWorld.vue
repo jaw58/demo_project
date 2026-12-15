@@ -5,6 +5,8 @@
     <button @click="goBack">Back to Login</button>
     <button @click="openCourseApi">Open Course API</button>
     <button @click="fetchCourses" :disabled="loading">
+    <button @click="gotoEnrollment" class="btn-primary">MY ENROLLMENTS</button>
+
       {{ loading ? 'Loading...' : 'Load Courses' }}
     </button>
 
@@ -49,6 +51,11 @@ import { useRouter } from 'vue-router'
 import { ref } from 'vue'
 
 const router = useRouter()
+
+//FINAL : GO TO ENROLMENT PAGE NOW
+const goToEnrollment = () => {
+  router.push('/enrollment')
+}
 
 // Reactive state variables
 const courses = ref([])
