@@ -1,8 +1,11 @@
 package com.example.crs.controller;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.crs.model.Course;
 import com.example.crs.model.CourseRepository;
+import com.example.crs.model.EnrollmentRequest;
 
 @CrossOrigin(origins = "http://localhost:5173")
 @RestController
@@ -28,6 +32,8 @@ public class CourseController {
 
     @Autowired
     CourseRepository courseRepository;
+    
+    private static final Map<String, List<Long>> enrollments = new ConcurrentHashMap<>();
 
     @GetMapping("/")
     public String home() {
@@ -50,6 +56,22 @@ public class CourseController {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+    
+    @GetMapping("/enrollments")
+    public ResponseEntity<?> getEnrolledCourses(@RequestParam String studentId) {
+        // Return matching enrollments or course details for the given studentId
+    	List<Long> courseIds = enrollments.getOrDefault(studentId, new ArrayList<>()); 
+    	List<Course> courses = new ArrayList<>();
+    	for (Long id : courseIds) {
+    		courseRepository.findById(id).ifPresent(courses::add); // skip deleted courses basically
+    		
+    	}
+    		
+        // ADD your code here
+
+        return ResponseEntity.ok(courses);
+    } 
+
 
     @GetMapping("/courses/{id}")
     public ResponseEntity<Course> getCourseById(@PathVariable("id") long id) {
@@ -68,6 +90,32 @@ public class CourseController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(newCourse);
     }
+    
+    @PostMapping("/enrollments")
+    public ResponseEntity<?> enrollCourse(@RequestBody EnrollmentRequest request) {
+    	Map<String, String> error = new HashMap<>();
+        // Check if studentId and courseId are provided
+    	if (request.getStudentId() == null || request.getStudentId().isBlank()
+    			|| request.getCourseId() == null) {
+    		error.put("message", "Student ID and Course ID are required.");
+    		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    	}
+        // Check if the course exists in your course list/repository
+    	
+    	if (!courseRepository.existsById(request.getCourseId())) {
+    		error.put("message", "course not found.");
+    		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    	}
+        // ADD your code here
+    	List<Long> studentCourses = enrollments.computeIfAbsent(request.getStudentId(), k -> new ArrayList<>());
+    	if (studentCourses.contains(request.getCourseId())) {
+    		error.put("message", "Student is already enrolled in this course.");
+    		return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    	}
+    	studentCourses.add(request.getCourseId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(request);
+    }
+
 
     @PutMapping("/courses/{id}")
     public ResponseEntity<Course> updateCourse(@PathVariable("id") long id, @RequestBody Course course) {
