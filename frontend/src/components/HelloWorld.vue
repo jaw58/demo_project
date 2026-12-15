@@ -4,8 +4,9 @@
 
     <button @click="goBack">Back to Login</button>
     <button @click="openCourseApi">Open Course API</button>
-    <button @click="fetchCourses" :disabled="loading">
     <button @click="gotoEnrollment" class="btn-primary">MY ENROLLMENTS</button>
+    <button @click="fetchCourses" :disabled="loading">
+    
 
       {{ loading ? 'Loading...' : 'Load Courses' }}
     </button>
@@ -53,7 +54,7 @@ import { ref } from 'vue'
 const router = useRouter()
 
 //FINAL : GO TO ENROLMENT PAGE NOW
-const goToEnrollment = () => {
+const gotoEnrollment = () => {
   router.push('/enrollment')
 }
 
