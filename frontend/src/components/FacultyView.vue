@@ -32,6 +32,7 @@
           <th>ID</th>
           <th>Course Code</th>
           <th>Course Title</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -39,6 +40,7 @@
           <td>{{ course.id }}</td>
           <td>{{ course.code }}</td>
           <td>{{ course.title }}</td>
+          <td><button @click="deleteCourse(course.id)" class="btn-secondary">Delete</button></td>
         </tr>
       </tbody>
     </table>
@@ -60,9 +62,12 @@ const message = ref('')
 const fetchCourses = async () => {
   try {
     const res = await fetch('http://localhost:8080/api/courses')
-    if (res.ok && res.status !== 204) {
+    if (res.status === 204) {
+      courses.value = []            // FINAL: no courses left, empty the table
+    } else if (res.ok) {
       courses.value = await res.json()
     }
+
   } catch (err) {
     console.error('Failed to load courses:', err)
   }
@@ -88,6 +93,22 @@ const createCourse = async () => {
       await fetchCourses() // Refresh the table immediately
     } else {
       message.value = 'Error adding course.'
+    }
+  } catch (err) {
+    message.value = 'Network error. Check backend connection.'
+  }
+}
+
+// FINAL PRACTICE: delete one course, then refresh the table
+const deleteCourse = async (id) => {
+  message.value = ''
+  try {
+    const res = await fetch(`http://localhost:8080/api/courses/${id}`, { method: 'DELETE' })
+    if (res.ok) {
+      message.value = 'Course deleted.'
+      await fetchCourses()
+    } else {
+      message.value = 'Error deleting course.'
     }
   } catch (err) {
     message.value = 'Network error. Check backend connection.'
